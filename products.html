@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outputs | Emotional Vending Machine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <div class="frame">
+      <header class="topbar">
+        <div class="brand">Emotional Vending Machine</div>
+        <nav class="nav">
+          <a href="index.html">home</a>
+          <a href="scan.html">scan</a>
+          <a href="products.html">outputs</a>
+          <a href="analysis.html">concept</a>
+        </nav>
+      </header>
+
+      <main class="product-layout">
+        <section class="product-copy">
+          <p class="eyebrow">Step 03 / Available Outputs</p>
+          <h1 class="big-title">Choose your relief.</h1>
+          <p class="body-text">
+            The machine recommends products not by practical need, but by emotional vulnerability.
+            Each selection offers temporary stabilization while reducing your emotional capacity.
+          </p>
+
+          <div class="emotion-meter-card">
+            <div class="meter-top">
+              <span>Detected state</span>
+              <strong id="emotionLabel">Mapped from neutral</strong>
+            </div>
+
+            <div class="meter-value-wrap">
+              <div class="meter-value" id="emotionValueText">100%</div>
+              <div class="meter-caption">Emotional capacity remaining</div>
+            </div>
+
+            <div class="meter-bar">
+              <div class="meter-fill" id="emotionFill"></div>
+            </div>
+
+            <p class="meter-note" id="systemNote">
+              System ready. Emotional value can now be exchanged for relief.
+            </p>
+
+            <div class="actions">
+              <button class="secondary-btn" id="finishBtn">Finish session</button>
+              <button class="primary-btn" id="resetEmotionBtn">Reset emotion</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="product-stage">
+          <div class="product-board">
+            <div class="product-board-top">
+              <h3>Suggested outputs</h3>
+              <p id="recommendationMode">recommended by system</p>
+            </div>
+
+            <div class="product-grid" id="productGrid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="purchaseOverlay">
+    <div class="overlay-card">
+      <p class="overlay-eyebrow">Transaction complete</p>
+      <h2 class="overlay-title" id="overlayTitle">Relief dispensed</h2>
+      <p class="overlay-text" id="overlayText">
+        The machine has converted your emotional state into a consumable output.
+      </p>
+      <div class="overlay-stats">
+        <div class="overlay-stat">
+          <span>Emotion spent</span>
+          <strong id="overlaySpent">0</strong>
+        </div>
+        <div class="overlay-stat">
+          <span>Capacity remaining</span>
+          <strong id="overlayRemaining">100%</strong>
+        </div>
+      </div>
+      <button class="primary-btn" id="closeOverlayBtn">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    const detectedExpression = localStorage.getItem("detectedExpression") || "NEUTRAL";
+
+    const emotionProfiles = {
+      HAPPY: {
+        label: "Mapped from happiness",
+        note: "Positive affect detected. The system predicts receptiveness to intensified stimulation and repeat consumption.",
+        capacity: 88,
+        recommended: ["Artificial Validation", "Peace Replica", "Distraction Loop"]
+      },
+      UNHAPPY: {
+        label: "Mapped from unhappiness",
+        note: "Low-affect expression detected. The system predicts receptiveness to comfort, reassurance, and emotional dependence.",
+        capacity: 72,
+        recommended: ["Temporary Calm", "Artificial Validation", "Peace Replica"]
+      },
+      SURPRISED: {
+        label: "Mapped from surprise",
+        note: "Heightened reactivity detected. The system predicts receptiveness to calming, regulation, and distraction outputs.",
+        capacity: 81,
+        recommended: ["Temporary Calm", "Distraction Loop", "Peace Replica"]
+      },
+      NEUTRAL: {
+        label: "Mapped from neutrality",
+        note: "No dominant visible affect extracted. The system assigns moderate receptiveness across all output categories.",
+        capacity: 100,
+        recommended: ["Temporary Calm", "Artificial Validation", "Distraction Loop", "Peace Replica"]
+      }
+    };
+
+    const products = [
+      {
+        id: 1,
+        name: "Temporary Calm",
+        tag: "Output 01",
+        desc: "A short-lived soothing state designed to soften anxiety without resolving its source.",
+        pill: "for stress / anxiety",
+        cost: 18,
+        effect: "Immediate tension reduction. Structural causes remain untouched.",
+        bonus: "The user feels better briefly, which increases willingness to return."
+      },
+      {
+        id: 2,
+        name: "Artificial Validation",
+        tag: "Output 02",
+        desc: "Simulated recognition that offers the feeling of being seen, approved, and briefly secured.",
+        pill: "for loneliness / insecurity",
+        cost: 24,
+        effect: "Produces recognition without intimacy.",
+        bonus: "Dependency likelihood increases after consumption."
+      },
+      {
+        id: 3,
+        name: "Distraction Loop",
+        tag: "Output 03",
+        desc: "An immersive diversion that redirects attention away from emotional discomfort.",
+        pill: "for boredom / overload",
+        cost: 20,
+        effect: "Attention is diverted, but emotional residue persists.",
+        bonus: "The system prolongs engagement instead of resolution."
+      },
+      {
+        id: 4,
+        name: "Peace Replica",
+        tag: "Output 04",
+        desc: "A polished imitation of inner peace generated for rapid consumption rather than lasting change.",
+        pill: "for desire / fatigue",
+        cost: 28,
+        effect: "Offers a visual and sensory approximation of calm.",
+        bonus: "The user experiences the image of wellness instead of wellness itself."
+      }
+    ];
+
+    const productGrid = document.getElementById("productGrid");
+    const emotionLabel = document.getElementById("emotionLabel");
+    const recommendationMode = document.getElementById("recommendationMode");
+    const emotionValueText = document.getElementById("emotionValueText");
+    const emotionFill = document.getElementById("emotionFill");
+    const systemNote = document.getElementById("systemNote");
+    const finishBtn = document.getElementById("finishBtn");
+    const resetEmotionBtn = document.getElementById("resetEmotionBtn");
+
+    const purchaseOverlay = document.getElementById("purchaseOverlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const overlaySpent = document.getElementById("overlaySpent");
+    const overlayRemaining = document.getElementById("overlayRemaining");
+    const closeOverlayBtn = document.getElementById("closeOverlayBtn");
+
+    const profile = emotionProfiles[detectedExpression] || emotionProfiles.NEUTRAL;
+
+    let emotionalCapacity = Number(localStorage.getItem("emotionalCapacity"));
+    if (Number.isNaN(emotionalCapacity) || emotionalCapacity <= 0 || emotionalCapacity > 100) {
+      emotionalCapacity = profile.capacity;
+      localStorage.setItem("emotionalCapacity", emotionalCapacity);
+    }
+
+    let transactionHistory = JSON.parse(localStorage.getItem("transactionHistory") || "[]");
+
+    emotionLabel.textContent = profile.label;
+    recommendationMode.textContent = detectedExpression.toLowerCase() + " profile";
+    systemNote.textContent = profile.note;
+
+    function sortProductsByEmotion(list, recommendedNames) {
+      return [...list].sort((a, b) => {
+        const aRecommended = recommendedNames.includes(a.name) ? 0 : 1;
+        const bRecommended = recommendedNames.includes(b.name) ? 0 : 1;
+        return aRecommended - bRecommended;
+      });
+    }
+
+    function updateMeter() {
+      emotionValueText.textContent = emotionalCapacity + "%";
+      emotionFill.style.width = emotionalCapacity + "%";
+
+      if (emotionalCapacity > 70) {
+        systemNote.textContent = profile.note;
+      } else if (emotionalCapacity > 40) {
+        systemNote.textContent = "Emotional reserves are dropping. Continued consumption is encouraged for stability.";
+      } else if (emotionalCapacity > 15) {
+        systemNote.textContent = "Low emotional capacity detected. The system interprets depletion as renewed need.";
+      } else {
+        systemNote.textContent = "Critical depletion detected. The machine recommends further participation despite reduced capacity.";
+      }
+    }
+
+    function renderProducts() {
+      const orderedProducts = sortProductsByEmotion(products, profile.recommended);
+      productGrid.innerHTML = "";
+
+      orderedProducts.forEach(product => {
+        const isRecommended = profile.recommended.includes(product.name);
+
+        const card = document.createElement("article");
+        card.className = "product-card enhanced-card";
+
+        card.innerHTML = `
+          <div>
+            <div class="product-card-top">
+              <h4 class="product-name">${product.name.replace(" ", "<br>")}</h4>
+              <span class="product-tag">${product.tag}</span>
+            </div>
+            <p class="product-desc">${product.desc}</p>
+            <div class="product-pill">${product.pill}</div>
+
+            <div class="cost-row">
+              <span class="cost-label">Emotional cost</span>
+              <strong class="cost-value">${product.cost}%</strong>
+            </div>
+
+            ${
+              isRecommended
+                ? `<div class="system-badge">system priority</div>`
+                : ``
+            }
+          </div>
+
+          <button class="product-btn" data-id="${product.id}">
+            Use emotion
+          </button>
+        `;
+
+        productGrid.appendChild(card);
+      });
+
+      const buttons = document.querySelectorAll(".product-btn");
+      buttons.forEach(button => {
+        button.addEventListener("click", () => {
+          const productId = Number(button.dataset.id);
+          consumeEmotion(productId);
+        });
+      });
+    }
+
+    function consumeEmotion(productId) {
+      const product = products.find(item => item.id === productId);
+      if (!product) return;
+
+      if (emotionalCapacity <= 0) {
+        goToResult("depleted");
+        return;
+      }
+
+      const before = emotionalCapacity;
+      emotionalCapacity = Math.max(0, emotionalCapacity - product.cost);
+
+      const record = {
+        productName: product.name,
+        cost: product.cost,
+        before,
+        after: emotionalCapacity,
+        expression: detectedExpression,
+        timestamp: new Date().toISOString()
+      };
+
+      transactionHistory.push(record);
+
+      localStorage.setItem("transactionHistory", JSON.stringify(transactionHistory));
+      localStorage.setItem("emotionalCapacity", emotionalCapacity);
+      localStorage.setItem("lastProduct", product.name);
+      localStorage.setItem("lastEffect", product.effect);
+      localStorage.setItem("lastBonus", product.bonus);
+
+      updateMeter();
+      openOverlay(product);
+
+      if (emotionalCapacity <= 10) {
+        setTimeout(() => {
+          goToResult("depleted");
+        }, 1200);
+      }
+    }
+
+    function openOverlay(product) {
+      overlayTitle.textContent = product.name + " dispensed";
+      overlayText.textContent = product.effect + " " + product.bonus;
+      overlaySpent.textContent = product.cost + "%";
+      overlayRemaining.textContent = emotionalCapacity + "%";
+      purchaseOverlay.classList.remove("hidden");
+    }
+
+    function goToResult(mode) {
+      localStorage.setItem("sessionMode", mode);
+      window.location.href = "result.html";
+    }
+
+    closeOverlayBtn.addEventListener("click", () => {
+      purchaseOverlay.classList.add("hidden");
+    });
+
+    finishBtn.addEventListener("click", () => {
+      goToResult("manual");
+    });
+
+    resetEmotionBtn.addEventListener("click", () => {
+      localStorage.removeItem("emotionalCapacity");
+      localStorage.removeItem("transactionHistory");
+      localStorage.removeItem("lastProduct");
+      localStorage.removeItem("lastEffect");
+      localStorage.removeItem("lastBonus");
+      window.location.href = "scan.html";
+    });
+
+    updateMeter();
+    renderProducts();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+function goAnalysis(){ window.location.href='analysis.html'; }

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <div class="frame">
+      <header class="topbar">
+        <div class="brand">Emotional Vending Machine</div>
+        <nav class="nav">
+          <a href="index.html">home</a>
+          <a href="scan.html">scan</a>
+          <a href="products.html">outputs</a>
+          <a href="analysis.html">analysis</a>
+        </nav>
+      </header>
+
+      <main class="analysis-layout">
+        <section class="analysis-copy">
+          <p class="eyebrow">Step 02 / Emotional Interpretation</p>
+          <h1 class="big-title" id="emotionTitle">NEUTRAL</h1>
+          <p class="body-text" id="emotionDesc">
+            The system has translated your visible facial behavior into an emotional category.
+          </p>
+
+          <div class="actions">
+            <a class="primary-btn" href="products.html">View outputs</a>
+            <a class="secondary-btn" href="scan.html">Scan again</a>
+          </div>
+        </section>
+
+        <section class="analysis-figure-wrap">
+          <div class="analysis-figure">
+            <div class="analysis-chip">Machine conclusion</div>
+            <div class="analysis-sphere"></div>
+            <div class="analysis-side-text" id="machineNote">
+              A neutral emotional pattern has been logged.
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const expression = localStorage.getItem("detectedExpression") || "NEUTRAL";
+
+    const title = document.getElementById("emotionTitle");
+    const desc = document.getElementById("emotionDesc");
+    const note = document.getElementById("machineNote");
+
+    title.textContent = expression;
+
+    if (expression === "HAPPY") {
+      desc.textContent = "The system reads your face as open, elevated, and receptive. Positive affect has been detected and converted into consumable emotional value.";
+      note.textContent = "A high-visibility positive expression has been logged. The machine predicts receptiveness to validation-based outputs.";
+    } else if (expression === "UNHAPPY") {
+      desc.textContent = "The system reads your face as emotionally compressed or withdrawn. A low-affect state has been detected and translated into vulnerability.";
+      note.textContent = "A subdued expression pattern has been logged. The machine predicts receptiveness to comfort and stabilization outputs.";
+    } else if (expression === "SURPRISED") {
+      desc.textContent = "The system reads your face as heightened and reactive. Sudden stimulation or emotional exposure has been detected.";
+      note.textContent = "A high-alert expression pattern has been logged. The machine predicts receptiveness to calming and re-regulation outputs.";
+    } else {
+      desc.textContent = "The system reads your face as balanced and relatively unreadable. No dominant visible affect has been extracted.";
+      note.textContent = "A neutral emotional pattern has been logged. The machine predicts moderate receptiveness across output categories.";
+    }
+  </script>
+</body>
+</html>

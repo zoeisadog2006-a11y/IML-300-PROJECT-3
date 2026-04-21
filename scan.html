@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="frame">
+      <header class="topbar">
+        <div class="brand">Emotional Vending Machine</div>
+        <nav class="nav">
+          <a href="index.html">home</a>
+          <a href="scan.html">scan</a>
+          <a href="products.html">outputs</a>
+          <a href="analysis.html">analysis</a>
+        </nav>
+      </header>
+
+      <main class="scan-layout">
+        <section class="scan-copy">
+          <p class="eyebrow">Step 01 / Facial Scan</p>
+          <h1 class="big-title">Read the face.</h1>
+          <p class="body-text">
+            The system tracks facial movements and turns them into emotional categories.
+            This is not psychological truth, but a machine interpretation of visible expression.
+          </p>
+
+          <div class="actions">
+            <button class="primary-btn" id="continueBtn">Continue</button>
+            <p class="micro-note">
+              Detected expression:
+              <strong id="expressionText">WAITING...</strong>
+            </p>
+          </div>
+        </section>
+
+        <section class="scan-stage">
+          <div class="camera-card">
+            <div class="camera-top">
+              <span>Live Detection</span>
+              <div class="camera-status">
+                <span class="camera-status-dot"></span>
+                <span id="cameraStatus">camera loading</span>
+              </div>
+            </div>
+
+            <div class="camera-view-wrap">
+              <div id="canvasContainer" class="camera-view"></div>
+            </div>
+
+            <div class="camera-actions">
+              <span class="status-text" id="statusText">
+                Initializing face tracking...
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let faceMesh;
+    let video;
+    let faces = [];
+    let currentExpression = "NEUTRAL";
+
+    const options = {
+      maxFaces: 1,
+      refineLandmarks: false,
+      flipHorizontal: true
+    };
+
+    const expressionText = document.getElementById("expressionText");
+    const statusText = document.getElementById("statusText");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const continueBtn = document.getElementById("continueBtn");
+
+    function preload() {
+      faceMesh = ml5.faceMesh(options);
+    }
+
+    function setup() {
+      const canvas = createCanvas(640, 480);
+      canvas.parent("canvasContainer");
+
+      video = createCapture(VIDEO, () => {
+        statusText.textContent = "Camera active. Analyzing expression...";
+        cameraStatus.textContent = "camera active";
+      });
+
+      video.size(640, 480);
+      video.hide();
+
+      faceMesh.detectStart(video, gotFaces);
+    }
+
+    function draw() {
+      background(220);
+
+      if (video) {
+        image(video, 0, 0, width, height);
+      }
+
+      if (faces.length > 0) {
+        const face = faces[0];
+        drawKeypoints(face);
+
+        currentExpression = detectExpression(face);
+        expressionText.textContent = currentExpression;
+
+        drawLabel(currentExpression);
+        drawScanFrame();
+      } else {
+        drawScanFrame();
+      }
+    }
+
+    function gotFaces(results) {
+      faces = results;
+    }
+
+    function drawKeypoints(face) {
+      noStroke();
+      fill(255, 255, 255, 120);
+
+      for (let i = 0; i < face.keypoints.length; i++) {
+        const keypoint = face.keypoints[i];
+        circle(keypoint.x, keypoint.y, 3);
+      }
+    }
+
+    function drawLabel(label) {
+      fill(17, 17, 17, 180);
+      noStroke();
+      rect(16, 16, 240, 52, 14);
+
+      fill(255);
+      textSize(22);
+      textStyle(BOLD);
+      textAlign(LEFT, CENTER);
+      text(label, 30, 42);
+    }
+
+    function drawScanFrame() {
+      noFill();
+      stroke(255, 255, 255, 200);
+      strokeWeight(1.5);
+      rect(width * 0.29, height * 0.18, width * 0.42, height * 0.62, 120);
+
+      stroke(214, 90, 58, 220);
+      line(width * 0.12, height * 0.52, width * 0.88, height * 0.52);
+    }
+
+    function detectExpression(face) {
+      const pts = face.keypoints;
+
+      // Common MediaPipe face mesh indices
+      const leftMouth = pts[61];
+      const rightMouth = pts[291];
+      const upperLip = pts[13];
+      const lowerLip = pts[14];
+
+      const leftBrow = pts[105];
+      const rightBrow = pts[334];
+      const leftEyeTop = pts[159];
+      const rightEyeTop = pts[386];
+
+      const leftCheek = pts[234];
+      const rightCheek = pts[454];
+
+      if (
+        !leftMouth || !rightMouth || !upperLip || !lowerLip ||
+        !leftBrow || !rightBrow || !leftEyeTop || !rightEyeTop ||
+        !leftCheek || !rightCheek
+      ) {
+        return "NEUTRAL";
+      }
+
+      const mouthWidth = dist(leftMouth.x, leftMouth.y, rightMouth.x, rightMouth.y);
+      const mouthOpen = dist(upperLip.x, upperLip.y, lowerLip.x, lowerLip.y);
+
+      const leftBrowEyeDist = dist(leftBrow.x, leftBrow.y, leftEyeTop.x, leftEyeTop.y);
+      const rightBrowEyeDist = dist(rightBrow.x, rightBrow.y, rightEyeTop.x, rightEyeTop.y);
+      const browRaise = (leftBrowEyeDist + rightBrowEyeDist) / 2;
+
+      const faceWidth = dist(leftCheek.x, leftCheek.y, rightCheek.x, rightCheek.y);
+
+      const mouthOpenRatio = mouthOpen / mouthWidth;
+      const browRaiseRatio = browRaise / faceWidth;
+      const smileRatio = mouthWidth / faceWidth;
+
+      // surprised: mouth open a lot + eyebrows lifted
+      if (mouthOpenRatio > 0.32 && browRaiseRatio > 0.09) {
+        return "SURPRISED";
+      }
+
+      // happy: wider mouth + slight open mouth
+      if (smileRatio > 0.42 && mouthOpenRatio > 0.12) {
+        return "HAPPY";
+      }
+
+      // unhappy: mouth not wide, mouth slightly compressed, brows not raised
+      if (smileRatio < 0.36 && mouthOpenRatio < 0.10 && browRaiseRatio < 0.075) {
+        return "UNHAPPY";
+      }
+
+      return "NEUTRAL";
+    }
+
+    continueBtn.addEventListener("click", () => {
+      localStorage.setItem("detectedExpression", currentExpression);
+      window.location.href = "analysis.html";
+    });
+  </script>
+</body>
+</html>

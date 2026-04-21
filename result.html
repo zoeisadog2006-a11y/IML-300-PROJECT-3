@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Result | Emotional Vending Machine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <div class="frame">
+      <header class="topbar">
+        <div class="brand">Emotional Vending Machine</div>
+        <nav class="nav">
+          <a href="index.html">home</a>
+          <a href="scan.html">scan</a>
+          <a href="products.html">outputs</a>
+          <a href="analysis.html">concept</a>
+        </nav>
+      </header>
+
+      <main class="result-layout">
+        <section class="result-copy">
+          <p class="eyebrow">Step 04 / Care outcome</p>
+          <h1 class="big-title" id="resultTitle">Care was assigned.</h1>
+          <p class="body-text" id="resultText">
+            The system translated your emotional visibility into a care recommendation. Relief may have been offered, but the underlying cause remains outside the machine.
+          </p>
+
+          <div class="result-summary-card">
+            <div class="summary-row">
+              <span>Detected expression</span>
+              <strong id="summaryExpression">NEUTRAL</strong>
+            </div>
+            <div class="summary-row">
+              <span>Assigned care mode</span>
+              <strong id="summaryCareMode">Stabilization</strong>
+            </div>
+            <div class="summary-row">
+              <span>Last relief selected</span>
+              <strong id="summaryProduct">None</strong>
+            </div>
+            <div class="summary-row">
+              <span>Capacity remaining</span>
+              <strong id="summaryCapacity">100%</strong>
+            </div>
+            <div class="summary-row">
+              <span>Total care interactions</span>
+              <strong id="summaryCount">0</strong>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="primary-btn" href="aftercare.html" id="aftercareBtn">View care summary</a>
+            <a class="secondary-btn" href="scan.html" id="restartBtn">Start new session</a>
+          </div>
+        </section>
+
+        <section class="result-stage">
+          <div class="result-panel">
+            <div class="result-panel-chip">Machine conclusion</div>
+            <div class="result-core"></div>
+
+            <div class="result-message-block">
+              <p class="result-message" id="machineMessage">
+                The machine can offer emotional regulation, but not transformation.
+              </p>
+              <p class="result-submessage" id="effectMessage">
+                No effect recorded.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const detectedExpression = localStorage.getItem("detectedExpression") || "NEUTRAL";
+    const emotionalCapacity = Number(localStorage.getItem("emotionalCapacity") || 100);
+    const transactionHistory = JSON.parse(localStorage.getItem("transactionHistory") || "[]");
+    const lastProduct = localStorage.getItem("lastProduct") || "No relief selected";
+    const lastEffect = localStorage.getItem("lastEffect") || "No effect recorded.";
+    const lastBonus = localStorage.getItem("lastBonus") || "";
+    const sessionMode = localStorage.getItem("sessionMode") || "manual";
+
+    const resultTitle = document.getElementById("resultTitle");
+    const resultText = document.getElementById("resultText");
+    const summaryExpression = document.getElementById("summaryExpression");
+    const summaryCareMode = document.getElementById("summaryCareMode");
+    const summaryProduct = document.getElementById("summaryProduct");
+    const summaryCapacity = document.getElementById("summaryCapacity");
+    const summaryCount = document.getElementById("summaryCount");
+    const machineMessage = document.getElementById("machineMessage");
+    const effectMessage = document.getElementById("effectMessage");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const careModes = {
+      HAPPY: "Stimulation / reinforcement",
+      UNHAPPY: "Comfort / reassurance",
+      SURPRISED: "Regulation / calming",
+      NEUTRAL: "General stabilization"
+    };
+
+    summaryExpression.textContent = detectedExpression;
+    summaryCareMode.textContent = careModes[detectedExpression] || "General stabilization";
+    summaryProduct.textContent = lastProduct;
+    summaryCapacity.textContent = emotionalCapacity + "%";
+    summaryCount.textContent = transactionHistory.length;
+
+    effectMessage.textContent = lastEffect + " " + lastBonus;
+
+    if (transactionHistory.length === 0) {
+      resultTitle.textContent = "Care was still assigned.";
+      resultText.textContent = "Even without selecting a relief output, the system had already classified your face and prepared a care pathway.";
+      machineMessage.textContent = "In networked care, classification comes before intimacy. Your emotional state becomes readable before it becomes understood.";
+    } else if (sessionMode === "depleted" || emotionalCapacity <= 10) {
+      resultTitle.textContent = "Relief delivered. Cause retained.";
+      resultText.textContent = "The system provided immediate emotional support, but repeated use reduced your capacity without resolving the source of distress.";
+      machineMessage.textContent = "This interface can regulate feeling at the surface level, but it cannot repair the relational, structural, or personal conditions beneath it.";
+    } else {
+      resultTitle.textContent = "Temporary care delivered.";
+      resultText.textContent = "A form of support was provided through the interface, but that support remained brief, consumable, and incomplete.";
+      machineMessage.textContent = "The machine offers the sensation of care through speed, recommendation, and repetition, not through lasting change.";
+    }
+
+    restartBtn.addEventListener("click", () => {
+      localStorage.removeItem("emotionalCapacity");
+      localStorage.removeItem("transactionHistory");
+      localStorage.removeItem("lastProduct");
+      localStorage.removeItem("lastEffect");
+      localStorage.removeItem("lastBonus");
+      localStorage.removeItem("sessionMode");
+    });
+  </script>
+</body>
+</html>
